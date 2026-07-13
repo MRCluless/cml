@@ -7,14 +7,17 @@ st.title("Insurance Fraud Detection")
 
 @st.cache_resource
 def load_assets():
-    xgboost_preprocessor = joblib.load('./xgboost/preprocessor.joblib')
-    xgboost_model = joblib.load('./xgboost/xgb_model.joblib')
+    preprocessor = joblib.load('preprocessor.joblib')
+    xgboost_model = joblib.load('xgb_model.joblib')
+    dt_model = joblib.load('dt_model.joblib')
+    rf_model = joblib.load('rf_model.joblib')
+    lr_model = joblib.load('lr_model.joblib')
     xgboost_model.set_params(device="cpu")
 
-    return xgboost_model, xgboost_preprocessor
+    return preprocessor, xgboost_model, dt_model, rf_model, lr_model
 
 try:
-    xgboost_model, xgboost_preprocessor = load_assets()
+    preprocessor, xgboost_model, dt_model, rf_model, lr_model = load_assets()
 except Exception as e:
     st.error("Failed to load assets")
     st.stop()
@@ -87,15 +90,39 @@ if st.button("Evaluate Claim", type="primary"):
         'BasePolicy': [base_policy]
     })
     try:
-        X_processed = xgboost_preprocessor.transform(input_data)
-        prediction = xgboost_model.predict(X_processed)[0]
-        probability = xgboost_model.predict_proba(X_processed)[0][1]
+        X_processed = preprocessor.transform(input_data)
+        xgb_prediction = xgboost_model.predict(X_processed)[0]
+        xgb_probability = xgboost_model.predict_proba(X_processed)[0][1]
+        lr_prediction = xgboost_model.predict(X_processed)[0]
+        lr_probability = xgboost_model.predict_proba(X_processed)[0][1]
+        dt_prediction = xgboost_model.predict(X_processed)[0]
+        dt_probability = xgboost_model.predict_proba(X_processed)[0][1]
+        rf_prediction = xgboost_model.predict(X_processed)[0]
+        rf_probability = xgboost_model.predict_proba(X_processed)[0][1]
         st.divider()
-        if prediction == 1:
+        if xgb_prediction == 1:
             st.error(f"**HIGH RISK: Potential Fraud Detected!**")
-            st.write(f"The model is **{probability:.2%}** confident that this claim is fraudulent.")
+            st.write(f"The XGB model is **{xgb_probability:.2%}** confident that this claim is fraudulent.")
         else:
             st.success(f"**LOW RISK: Claim appears legitimate.**")
-            st.write(f"The model assigned only a **{probability:.2%}** probability of fraud.")
+            st.write(f"The XGB model assigned only a **{xgb_probability:.2%}** probability of fraud.")
+        if lr_prediction == 1:
+            st.error(f"**HIGH RISK: Potential Fraud Detected!**")
+            st.write(f"The LR model is **{lr_probability:.2%}** confident that this claim is fraudulent.")
+        else:
+            st.success(f"**LOW RISK: Claim appears legitimate.**")
+            st.write(f"The LR model assigned only a **{lr_probability:.2%}** probability of fraud.")
+        if dt_prediction == 1:
+            st.error(f"**HIGH RISK: Potential Fraud Detected!**")
+            st.write(f"The DT model is **{dt_probability:.2%}** confident that this claim is fraudulent.")
+        else:
+            st.success(f"**LOW RISK: Claim appears legitimate.**")
+            st.write(f"The DT model assigned only a **{dt_probability:.2%}** probability of fraud.")
+        if rf_prediction == 1:
+            st.error(f"**HIGH RISK: Potential Fraud Detected!**")
+            st.write(f"The RF model is **{rf_probability:.2%}** confident that this claim is fraudulent.")
+        else:
+            st.success(f"**LOW RISK: Claim appears legitimate.**")
+            st.write(f"The RF model assigned only a **{rf_probability:.2%}** probability of fraud.")
     except Exception as e:
         st.error(f"An error occurred during prediction: {e}")
